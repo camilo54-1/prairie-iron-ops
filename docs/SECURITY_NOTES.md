@@ -1,0 +1,85 @@
+# Security notes
+
+Warnings from the Supabase security advisor that we have looked at and decided to accept, with the
+reason and the tests that prove the risk is handled. Review this file whenever one of these
+functions changes, and add new accepted risks here, never secrets.
+
+The advisor shows **0 errors**. The warnings below are the only ones.
+
+## Accepted risks
+
+### 1. `authenticated` can execute SECURITY DEFINER function `public.transition_claim`
+
+**The warning.** Any signed-in user can call this function, and it runs with its owner's rights,
+which bypass row level security. If it trusted its caller, any signed-in account could change any
+claim.
+
+**Why we accept it.** Changing a claim's status has to bypass RLS. The function writes the audit
+trail, which nobody can write to directly. When a replacement ships, it also marks the order
+shipped and moves stock, which agents can't do themselves. Being callable is fine because the
+function does its own checks before it touches anything:
+
+- It refuses anyone without an **active** staff profile: `private.staff_role()` returns null unless
+  the caller's `staff_profiles` row exists and `active` is true.
+- Agents can only work claims that are unassigned or assigned to them (`private.can_work_claim`).
+- Only managers and admins can approve, reject or reopen claims.
+- `search_path` is fixed to `''` and every name is schema-qualified, so a caller can't trick it into
+  using their own tables or functions.
+- `public` and `anon` can't execute it, and neither can `service_role`, which has no reason to.
+
+Where in `supabase/migrations/20261201120000_init_schema.sql`:
+
+| Lines | What |
+|---|---|
+| 448–456 | `private.staff_role()`: role only for an active profile |
+| 489–501 | `private.can_work_claim()`: managers and admins, or agents on unassigned or their own claims |
+| 600–601 | `security definer` and `set search_path = ''` |
+| 604, 608–610 | Not active staff: refused with `42501` |
+| 617–619 | Claim assigned to someone else: refused |
+| 621–625 | Approve, reject or reopen: managers and admins only |
+| 756–759 | `execute` revoked from public, anon and service_role; granted to authenticated |
+
+### 2. `authenticated` can execute SECURITY DEFINER function `public.create_replacement_order`
+
+**The warning.** The same as above, for the function that creates a free replacement order and
+reserves stock.
+
+**Why we accept it.** Creating an order and reserving stock bypasses RLS on purpose. No staff
+member can insert into `orders`, and only managers and admins can change stock, but an agent working
+an approved claim needs to do both, once, for that claim. The function checks first:
+
+- It refuses anyone without an **active** staff profile.
+- It only acts on claims the caller may work (`private.can_work_claim`), only on **approved**
+  claims, and only once per claim.
+- `search_path` is fixed to `''`.
+
+| Lines | What |
+|---|---|
+| 687–688 | `security definer` and `set search_path = ''` |
+| 697–699 | Not active staff: refused with `42501` |
+| 706–708 | Claim assigned to someone else: refused |
+| 710–716 | Only approved claims, only one replacement each |
+| 761–764 | `execute` revoked from public, anon and service_role; granted to authenticated |
+
+### Tests that cover both
+
+Run with `npx supabase test db`.
+
+- `supabase/tests/06_definer_function_callers.test.sql` (16 tests):
+  - Both functions are security definer with `search_path=""`, and neither is executable by
+    `public` or `anon`.
+  - A signed-in user with **no staff profile** can't call either function.
+  - An **inactive** staff member can't call either function. An agent who is **deactivated**
+    can't do what they were allowed to do while active, and once reactivated they can again.
+  - After the refused calls, the claims, the audit trail and the orders are unchanged.
+- `supabase/tests/01_access.test.sql`: `anon` can't execute any function. `service_role` can't call
+  `transition_claim`. An inactive staff member can't change claims.
+- `supabase/tests/02_claim_workflow.test.sql`: the role rules inside the functions (agents can't
+  approve or reopen, can't work someone else's claim, and so on).
+
+**Proof the tests work.** On the local database, `private.staff_role()` was temporarily changed to
+ignore `active`. 9 tests failed, 7 of them in the new file, and they passed again once it was
+restored (2026-12-02).
+
+**Revisit if:** either function gains a new code path, `private.staff_role()` or `can_work_claim()`
+changes, or a new role is added.
