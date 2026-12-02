@@ -15,13 +15,16 @@ select setseed(0.42);
 -- ---------------------------------------------------------------------------
 -- Staff users (Supabase Auth + staff_profiles)
 -- ---------------------------------------------------------------------------
--- Shared password for all six local staff accounts:
+-- The six local staff accounts have NO password. To sign in locally, request a
+-- magic link for one of the emails below (from the app's sign-in page, or
+-- Supabase Studio > Authentication > Users > "Send magic link") and open it
+-- from the local Mailpit inbox at http://127.0.0.1:54324. No email leaves
+-- your machine.
 --
---     not-a-real-password-local-only
---
--- It is deliberately fake and public. It only exists in the local Docker
--- database; public sign-up is disabled and this file is never run against a
--- hosted project.
+--   admin@example.com     admin
+--   manager1@example.com  manager   manager2@example.com  manager
+--   agent1@example.com    agent     agent2@example.com    agent
+--   agent3@example.com    agent
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -31,7 +34,7 @@ insert into auth.users (
 select
   '00000000-0000-0000-0000-000000000000',
   s.id, 'authenticated', 'authenticated', s.email,
-  extensions.crypt('not-a-real-password-local-only', extensions.gen_salt('bf')),
+  null,   -- no password: magic links only
   now(),
   '{"provider":"email","providers":["email"]}'::jsonb,
   jsonb_build_object('full_name', s.full_name),
