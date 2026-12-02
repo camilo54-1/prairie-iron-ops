@@ -35,6 +35,7 @@ even inside error messages. Replace them with `[REDACTED]`.
 - Claude turned its one-off checks into 88 automated tests, all passing. To prove the tests work, it broke the security on purpose and watched 4 tests fail.
 - Removed the fake password from the seed data. Local staff now sign in with magic links caught by Mailpit.
 - Added the data dictionary: descriptions on every table and column, plus business definitions for open claim, claim rate and days to resolve.
+- Part E: Claude wrote four queries; I ran and checked them against known totals and was quizzed on joins, GROUP BY, CTEs and window functions.
 
 **What broke, and how I fixed it**
 - The schema branch was created from an old main, before PR #1 was merged. Fixed with git fetch and git merge origin/main.
