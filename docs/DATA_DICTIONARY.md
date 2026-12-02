@@ -315,6 +315,7 @@ Row level security: **on**
 
 **Indexes**
 
+- `orders_customer_id_placed_at_idx`: `(customer_id, placed_at)`
 - `orders_order_number_key`: `unique (order_number)`
 - `orders_pkey`: `unique (id)`
 - `orders_shopify_order_id_key`: `unique (shopify_order_id)`
