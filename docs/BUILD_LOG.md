@@ -37,6 +37,13 @@ even inside error messages. Replace them with `[REDACTED]`.
 - Added the data dictionary: descriptions on every table and column, plus business definitions for open claim, claim rate and days to resolve.
 - Part E: Claude wrote four queries; I ran and checked them against known totals and was quizzed on joins, GROUP BY, CTEs and window functions.
 
+**Index test: one customer's orders in the last 90 days (50,000 orders)**
+
+| | Scan type | Rows read and discarded | Time |
+| --- | --- | --- | --- |
+| Before index | Seq Scan | 50,500 | 7.0 ms |
+| After index | Bitmap Heap Scan on Orders_customer_id_placed_at_idx | 0 | 0.158 ms |   
+
 **What broke, and how I fixed it**
 - The schema branch was created from an old main, before PR #1 was merged. Fixed with git fetch and git merge origin/main.
 - Opened the GitHub "compare" page instead of the pull request. Pull requests live at /pull/<number>.
