@@ -53,3 +53,11 @@ even inside error messages. Replace them with `[REDACTED]`.
 - Anything pushed to a public repo stays in its history. Delete isn't enough; a real secret must be changed.
 - A test that can't fail proves nothing. Break things on purpose to check the tests catch it.
 - Lint, type check and tests are the three automatic gates every pull request passes before a human reviews it.
+
+## 2026-12-02: First production release (Stage 1)
+
+- Reviewed and merged PR #2 (schema, seed, 106 tests). Checked the branch with git grep: RLS on all 9 tables, no `drop table`, no keys, seed uses example.com only.
+- Pushed 4 migrations to production myself: dry run first, then `npx supabase db push --remote`. Production has 9 empty tables; the seed data stays local.
+- Production checks: Security Advisor shows 0 errors and the same 2 accepted warnings (SECURITY DEFINER functions guarded by staff-role checks and tests). The Migrations page lists all 4. Public sign-up is off.
+- Learned: this CLI version targets the local database by default, so production needs `--remote`. The CLI reached production with my Supabase login token alone, no database password, so I log out after every release.
+- Decision: kept the production database in US East (Virginia). All data is fake, and speed is the same as Canada Central. With real customer data, I'd choose the region based on privacy obligations first, since a region can't be changed after creation.
