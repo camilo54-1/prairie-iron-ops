@@ -66,6 +66,36 @@ group by 1
 order by 1;
 ```
 
+### Claim rate by product
+
+The [claim rate](#claim-rate), grouped by product instead of by delivery month: of the items of
+each product that we delivered, the share that had at least one warranty claim.
+
+- **Items** and **claimed** mean exactly the same as in the claim rate: order lines of delivered
+  Shopify orders, each line counted once however many units it has or claims it got.
+- Counts every delivery so far, not one month. Products with more recent sales look lower because
+  their customers have had less time to claim.
+- Products with no delivered items are left out (there is nothing to divide by).
+- Few deliveries make the rate unreliable, so read `claim_rate_pct` next to `delivered_items`.
+
+```sql
+select p.sku, p.name,
+       count(*) as delivered_items,
+       count(*) filter (where exists (
+         select 1 from public.warranty_claims w where w.order_line_id = ol.id
+       )) as claimed_items,
+       round(100.0 * count(*) filter (where exists (
+         select 1 from public.warranty_claims w where w.order_line_id = ol.id
+       )) / count(*), 2) as claim_rate_pct
+from public.order_lines ol
+join public.orders o on o.id = ol.order_id
+join public.products p on p.id = ol.product_id
+where o.source = 'shopify'
+  and o.delivered_at is not null
+group by p.id, p.sku, p.name
+order by claim_rate_pct desc, p.sku;
+```
+
 ### Days to resolve
 
 For a closed claim, the time from when the customer submitted it to when we closed it, in days
