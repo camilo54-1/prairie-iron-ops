@@ -403,6 +403,7 @@ Row level security: **on**
 - `warranty_claims_one_open_per_line_key`: `unique (order_line_id) WHERE ((status)::text <> ALL (ARRAY['rejected'::text, 'closed'::text]))`
 - `warranty_claims_open_queue_idx`: `(status, submitted_at) WHERE ((status)::text <> 'closed'::text)`
 - `warranty_claims_order_idx`: `(order_id)`
+- `warranty_claims_order_line_idx`: `(order_line_id)`
 - `warranty_claims_pkey`: `unique (id)`
 - `warranty_claims_replacement_order_key`: `unique (replacement_order_id) WHERE (replacement_order_id IS NOT NULL)`
 
