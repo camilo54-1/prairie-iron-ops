@@ -83,3 +83,7 @@ restored (2026-12-02).
 
 **Revisit if:** either function gains a new code path, `private.staff_role()` or `can_work_claim()`
 changes, or a new role is added.
+
+## Access decisions
+
+- **Only admins manage staff** (add, change, deactivate `staff_profiles`), on the principle of least privilege: managers approve claims, IT grants access (RLS policies "admins can add staff" and "admins can edit staff"; decided 2026-12-02).
