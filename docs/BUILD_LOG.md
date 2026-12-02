@@ -42,7 +42,7 @@ even inside error messages. Replace them with `[REDACTED]`.
 | | Scan type | Rows read and discarded | Time |
 | --- | --- | --- | --- |
 | Before index | Seq Scan | 50,500 | 7.0 ms |
-| After index | Bitmap Heap Scan on Orders_customer_id_placed_at_idx | 0 | 0.158 ms |   
+| After index | Bitmap Index Scan on orders_customer_id_placed_at_idx | 0 | 0.158 ms |   
 
 **What broke, and how I fixed it**
 - The schema branch was created from an old main, before PR #1 was merged. Fixed with git fetch and git merge origin/main.
