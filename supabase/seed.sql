@@ -232,7 +232,7 @@ where o.id = t.order_id and c.id = o.customer_id;
 -- period. Inserted as 'new' (the trigger logs the first event, actor = customer).
 -- ---------------------------------------------------------------------------
 
-insert into public.warranty_claims (order_id, order_line_id, quantity_affected, contact_email, description, submitted_at)
+insert into public.warranty_claims (order_id, order_line_id, quantity_affected, contact_email, description, submitted_at, issue_type)
 with candidates as (
   select ol.id as line_id, ol.order_id, ol.quantity, o.delivered_at, c.email, p.category,
          least(now() - interval '1 hour', o.delivered_at + make_interval(months => p.warranty_months)) as window_end
@@ -266,7 +266,10 @@ select order_id, line_id,
             'Adjustment pin jammed and the backrest will not lock.',
             'Frame wobbles; a weld at the front foot is cracked.']
         end)[1 + floor(random() * 3)::int],
-       delivered_at + random() * (window_end - delivered_at)
+       delivered_at + random() * (window_end - delivered_at),
+       -- Taken from the line id, not random(), so the rest of the seeded data is unchanged.
+       -- Seeded claims have no photo.
+       (array['defect', 'damaged_in_shipping', 'missing_parts', 'other'])[1 + (line_id % 4)::int]
 from picked
 order by 6;
 
