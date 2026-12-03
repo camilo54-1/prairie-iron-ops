@@ -30,9 +30,12 @@ git ls-tree -r --name-only origin/BRANCH | grep -E "\.env|node_modules|\.next/|s
 # 3. Secret or service keys exposed to the browser through NEXT_PUBLIC_
 git grep -n -i -E "NEXT_PUBLIC_[A-Z_]*(SECRET|SERVICE)" origin/BRANCH
 
-# 4. Risky migrations: drops, public storage buckets, RLS turned off
-git grep -n -i -E "drop |public *= *true|disable row level security" origin/BRANCH -- supabase/migrations
+# 4. Risky lines this pull request adds to migrations: drops, public storage buckets, RLS turned off
+#    (only added lines, so older migrations already on main don't show up)
+git diff origin/main...origin/BRANCH -- supabase/migrations | grep -i -E "^\+.*(drop |public *= *true|disable row level security)"
 ```
+
+Expected result for check 4: nothing. Any line it prints must be explained in the pull request description.
 
 If `package-lock.json` is the only hit for check 1, see which fields matched without printing their values:
 
