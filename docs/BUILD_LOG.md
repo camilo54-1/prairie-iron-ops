@@ -1,6 +1,6 @@
 # Build log
 
-A running diary of building Prairie Iron Ops. Add a entry each working session, newest at the bottom.
+A running diary of building Prairie Iron Ops. Add an entry each working session, newest at the bottom.
 
 **No secrets here.** Don't paste keys, passwords, tokens, connection strings or real personal data,
 even inside error messages. Replace them with `[REDACTED]`.
@@ -16,14 +16,14 @@ even inside error messages. Replace them with `[REDACTED]`.
 
 **What broke, and how I fixed it**
 - Homebrew dropped Intel Macs to its lowest support tier in September 2026, so I used each tool's official installer instead.
-- The Claude Code install failed with "ECONNRESET". Cause: the Screen Time web content filter on my account. Turning it off fixed it.
+- The Claude Code install failed with "ECONNRESET". Cause: a web content filter on my Mac account blocked the download. Turning it off for the install fixed it.
 - "command not found: claude" after installing: its folder (~/.local/bin) wasn't on my PATH. Added it to ~/.zshrc.
 - "no such user or named directory: claude": a stray ~ was typed before the command. Control+C clears the line.
-- The production Supabase project was created in US East instead of Canada (Central). To fix before the first production push.
+- The production Supabase project was created in US East instead of Canada (Central). To fix before the first production push. (Decided later to keep it in US East; see the first production release entry.)
 - Claude's first fake data gave every product the same stock level, so nothing was low. Its checks caught it and it was fixed.
 
 **What I learned**
-- I run day to day as a standard user, and installs need my wife's admin approval. That's least privilege in practice.
+- I work day to day as a standard (non-admin) user, so software installs need separate admin approval. That's least privilege in practice.
 - Network filters can break developer tools in ways that look like server errors. Test the connection with curl before blaming the tool.
 - Local Supabase is for building; production only receives reviewed migrations.
 - Read every approval request. Never choose "don't ask again" for commands that change or delete things.
@@ -53,6 +53,14 @@ even inside error messages. Replace them with `[REDACTED]`.
 - Anything pushed to a public repo stays in its history. Delete isn't enough; a real secret must be changed.
 - A test that can't fail proves nothing. Break things on purpose to check the tests catch it.
 - Lint, type check and tests are the three automatic gates every pull request passes before a human reviews it.
+
+## 2026-12-02: First production release (Stage 1)
+
+- Reviewed and merged PR #2 (schema, seed, 106 tests). Checked the branch with git grep: RLS on all 9 tables, no `drop table`, no keys, seed uses example.com only.
+- Pushed 4 migrations to production myself: dry run first, then `npx supabase db push --remote`. Production has 9 empty tables; the seed data stays local.
+- Production checks: Security Advisor shows 0 errors and the same 2 accepted warnings (SECURITY DEFINER functions guarded by staff-role checks and tests). The Migrations page lists all 4. Public sign-up is off.
+- Learned: this CLI version targets the local database by default, so production needs `--remote`. The CLI reached production with my Supabase login token alone, no database password, so I log out after every release.
+- Decision: kept the production database in US East (Virginia). All data is fake, and speed is the same as Canada Central. With real customer data, I'd choose the region based on privacy obligations first, since a region can't be changed after creation.
 
 ## 2026-12-02: Stage 2, scaffold and claim form
 
