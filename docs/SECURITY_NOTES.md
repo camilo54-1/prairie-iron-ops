@@ -121,6 +121,13 @@ Anyone can use this form without logging in. How it could be abused, and what we
     when deploying) than our 5 MB photos. Switch to uploading straight to Storage with a signed
     upload URL, then check and re-encode the file on the server.
 11. A cleanup job for photos that belong to no claim, and alerts on bursts of failed lookups.
+12. **Proxy buffering.** `proxy.ts` skips the login refresh for `/api/claims` and
+    `/api/claims/lookup`, but it still runs on those paths, so Next.js holds each upload in memory
+    once more (up to its 10 MB default). This goes away when uploads move to signed Storage URLs
+    (item 10). If that is delayed, leave those paths out of the proxy matcher instead.
+13. **Photo retention.** Choose how long claim photos are kept, for example deleting them
+    12 months after a claim closes, and add a scheduled job that removes them from `claim-photos`
+    and clears `photo_path`. Photos are customer data; keep them only as long as they're needed.
 
 **Accepted risk.** Order numbers are sequential, so someone who knows a customer's email and order
 number could file a claim in their name. Staff review every claim, and there can be only one open
