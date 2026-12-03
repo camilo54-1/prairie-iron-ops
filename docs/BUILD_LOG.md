@@ -53,3 +53,12 @@ even inside error messages. Replace them with `[REDACTED]`.
 - Anything pushed to a public repo stays in its history. Delete isn't enough; a real secret must be changed.
 - A test that can't fail proves nothing. Break things on purpose to check the tests catch it.
 - Lint, type check and tests are the three automatic gates every pull request passes before a human reviews it.
+
+## 2026-12-02: Stage 2, scaffold and claim form
+
+- Scaffold (PR #4): Next.js 16 app connected to the local database. The secret key stays server-side: no NEXT_PUBLIC_ prefix, a build guard and a bundle scan. Reviewed the AGENTS.md file Next.js generates, kept it, and added two guardrails to CLAUDE.md.
+- Claim form (PR #5): public /claim page. A wrong email and an unknown order get the same response; order items are returned only when the order number and email both match; photos are type-checked from their contents, re-encoded to remove GPS data, and stored in a private bucket. 141 database tests and 88 app tests. I reran every check myself and submitted a claim through the browser.
+- Decisions: only admins manage staff (least privilege); kept the database's WC- reference format; photo required except for "other".
+- Production not updated yet: the claim form migration ships with the app when it goes online.
+- Before going live: rate limiting, a CAPTCHA if spam appears, direct-to-Storage photo uploads (Vercel's 4.5 MB request limit), and a photo retention period.
+- Learned: auto mode runs commands without asking, so I use manual or accept-edits mode. Instruction files like AGENTS.md get reviewed like code.
