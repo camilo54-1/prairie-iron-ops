@@ -62,3 +62,12 @@ even inside error messages. Replace them with `[REDACTED]`.
 - Production not updated yet: the claim form migration ships with the app when it goes online.
 - Before going live: rate limiting, a CAPTCHA if spam appears, direct-to-Storage photo uploads (Vercel's 4.5 MB request limit), and a photo retention period.
 - Learned: auto mode runs commands without asking, so I use manual or accept-edits mode. Instruction files like AGENTS.md get reviewed like code.
+
+## 2026-12-02: Stage 3, review, release and rollback
+
+- Protected main with a GitHub ruleset: pull request required (0 approvals, since I'm the only reviewer), force pushes and deletion blocked, no bypass. Tested it: a direct push to main was rejected.
+- Wrote the review process down: a pull request template, docs/REVIEW_CHECKLIST.md with the checks I run, and docs/RELEASE_PROCESS.md. Reviewed PR #7 with its own checklist and asked for one change: the migration check now looks only at lines a pull request adds.
+- Released the claim form migration to production: dry run, push with --remote, logout. The Security Advisor still shows 0 errors and the 2 accepted warnings.
+- Connected Vercel: its GitHub access is limited to this repo; it has its own Supabase secret key (vercel-production), marked Sensitive; database settings are set for Production only, so preview sites can't reach the database. The live /claim page answers "not found" for any order, because production holds no data.
+- Rollback drill: merged a deliberate "Claims are temporarily closed" banner (PR #8), then used Vercel Instant Rollback. Time to recover: under 5 minutes from clicking rollback to the banner disappearing. Fixed forward with a revert (PR #9) and promoted it, which turned automatic deployments back on.
+- Learned: a rule in CLAUDE.md is a request; a ruleset is enforcement. After a rollback, production and main are out of step until you fix forward.
