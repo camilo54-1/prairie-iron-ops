@@ -178,8 +178,8 @@ where o.order_number = 'TST-000002' and p.sku = 'TST-RACK';
 -- Claims, set up directly as postgres (the transition trigger still applies)
 -- ---------------------------------------------------------------------------
 
-insert into public.warranty_claims (order_id, order_line_id, quantity_affected, contact_email, description)
-select ol.order_id, ol.id, 1, 'fixture-customer@example.com', 'Fixture claim: ' || v.label
+insert into public.warranty_claims (order_id, order_line_id, quantity_affected, contact_email, description, issue_type)
+select ol.order_id, ol.id, 1, 'fixture-customer@example.com', 'Fixture claim: ' || v.label, 'defect'
 from (values (4, 'new unassigned'),
              (5, 'triage agent a'),
              (6, 'triage agent b'),

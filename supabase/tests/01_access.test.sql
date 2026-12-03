@@ -35,13 +35,13 @@ select is(
 
 select ok(
   not has_function_privilege('authenticated',
-    'public.submit_warranty_claim(text, text, bigint, integer, text)', 'execute'),
+    'public.submit_warranty_claim(text, text, bigint, integer, text, text, text)', 'execute'),
   'authenticated cannot execute submit_warranty_claim'
 );
 
 select ok(
   has_function_privilege('service_role',
-    'public.submit_warranty_claim(text, text, bigint, integer, text)', 'execute'),
+    'public.submit_warranty_claim(text, text, bigint, integer, text, text, text)', 'execute'),
   'service_role can execute submit_warranty_claim'
 );
 
@@ -67,7 +67,7 @@ select throws_ok($$ select 1 from public.order_lines $$,     '42501', null, 'ano
 select throws_ok($$ select 1 from public.warranty_claims $$, '42501', null, 'anon cannot read warranty_claims');
 select throws_ok($$ select 1 from public.claim_events $$,    '42501', null, 'anon cannot read claim_events');
 select throws_ok(
-  $$ select public.submit_warranty_claim('TST-000001', 'fixture-customer@example.com', 1, 1, 'Anonymous attempt.') $$,
+  $$ select public.submit_warranty_claim('TST-000001', 'fixture-customer@example.com', 1, 1, 'Anonymous attempt.', 'other', null) $$,
   '42501', null, 'anon cannot call submit_warranty_claim'
 );
 

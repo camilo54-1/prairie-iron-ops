@@ -377,6 +377,8 @@ Row level security: **on**
 | `submitted_at` | timestamp with time zone | yes | `now()` | When the customer submitted the claim. |
 | `closed_at` | timestamp with time zone | no |  | When the claim was last closed. Set automatically; cleared if the claim is reopened. |
 | `updated_at` | timestamp with time zone | yes | `now()` | When the row was last changed. Set automatically. |
+| `issue_type` | text | yes |  | What the customer says went wrong: damaged_in_shipping, missing_parts, defect or other. Claims from before issue types were recorded are other. |
+| `photo_path` | text | no |  | The customer's photo: an object name in the private claim-photos Storage bucket. Required on new claims unless issue_type is other. GPS and other metadata are removed before storing. |
 
 **Keys and rules**
 
@@ -393,6 +395,8 @@ Row level security: **on**
 - Check: `CHECK ((((status)::text <> ALL (ARRAY['approved'::text, 'rejected'::text])) OR (resolution_note IS NOT NULL)))`
 - Check: `CHECK ((contact_email = lower(contact_email)))`
 - Check: `CHECK (((char_length(description) >= 10) AND (char_length(description) <= 5000)))`
+- Check: `CHECK ((issue_type = ANY (ARRAY['damaged_in_shipping'::text, 'missing_parts'::text, 'defect'::text, 'other'::text])))`
+- Check: `CHECK ((photo_path ~ '^claims/[0-9a-f-]{36}\.(jpg\|png)$'::text))`
 - Check: `CHECK ((quantity_affected > 0))`
 - Check: `CHECK ((resolution_type = ANY (ARRAY['replacement'::text, 'refund'::text, 'repair'::text])))`
 
@@ -404,6 +408,7 @@ Row level security: **on**
 - `warranty_claims_open_queue_idx`: `(status, submitted_at) WHERE ((status)::text <> 'closed'::text)`
 - `warranty_claims_order_idx`: `(order_id)`
 - `warranty_claims_order_line_idx`: `(order_line_id)`
+- `warranty_claims_photo_path_key`: `unique (photo_path) WHERE (photo_path IS NOT NULL)`
 - `warranty_claims_pkey`: `unique (id)`
 - `warranty_claims_replacement_order_key`: `unique (replacement_order_id) WHERE (replacement_order_id IS NOT NULL)`
 

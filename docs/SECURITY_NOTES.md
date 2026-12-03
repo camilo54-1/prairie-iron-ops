@@ -87,3 +87,41 @@ changes, or a new role is added.
 ## Access decisions
 
 - **Only admins manage staff** (add, change, deactivate `staff_profiles`), on the principle of least privilege: managers approve claims, IT grants access (RLS policies "admins can add staff" and "admins can edit staff"; decided 2026-12-02).
+- **The secret key is used for the public claim form only**, on the server: `list_claimable_items`, `submit_warranty_claim` and uploads to the private `claim-photos` bucket (`app/api/claims/`). Both functions are executable by `service_role` only, and the bucket has no storage policies, so anon and logged-in users can't read or upload photos.
+
+## Public claim form (`/claim`)
+
+Anyone can use this form without logging in. How it could be abused, and what we do about it.
+
+**In place now**
+
+1. **Guessing order numbers.** A result needs both the order number and the email.
+   `list_claimable_items` returns zero rows, never an error, when either is wrong, and an unknown
+   order and a wrong email get byte-for-byte identical responses from both API routes
+   (`supabase/tests/07_list_claimable_items.test.sql`, `app/api/claims/**/route.test.ts`).
+2. **Spam claims.** A claim needs a real, delivered, in-warranty order plus its email, and the
+   database allows one open claim per item. Every field has a length limit.
+3. **Filling up Storage.** Photos are uploaded only after the order check passes. There's a 5 MB
+   limit in the app, on the request size and on the bucket. A claim that fails deletes its photo.
+4. **Malicious files.** The real type is read from the file's first bytes (JPEG or PNG only). The
+   image is then fully decoded and re-encoded, with a 50-megapixel limit, which drops hidden content
+   and all metadata. Files are stored under a random name with our own content type, in a private bucket.
+5. **Location privacy.** Re-encoding removes GPS and all other EXIF, XMP and IPTC metadata. The
+   trade-off is that staff lose the camera's "date taken", which is easy to fake anyway.
+6. **Simple bots.** A hidden honeypot field. A filled-in honeypot is refused without saying why.
+7. **Leaks.** Responses never echo database messages, and logs contain only error codes, never
+   emails, descriptions or photos.
+
+**To do before the form is deployed publicly**
+
+8. **Rate limiting** per IP address and per order number. This needs a shared store (Vercel
+   Firewall rules or Upstash); counting in memory doesn't work on serverless hosting.
+9. **CAPTCHA** (e.g. Cloudflare Turnstile) if spam gets past the honeypot.
+10. **Request size on Vercel.** Vercel functions accept smaller request bodies (about 4.5 MB; confirm
+    when deploying) than our 5 MB photos. Switch to uploading straight to Storage with a signed
+    upload URL, then check and re-encode the file on the server.
+11. A cleanup job for photos that belong to no claim, and alerts on bursts of failed lookups.
+
+**Accepted risk.** Order numbers are sequential, so someone who knows a customer's email and order
+number could file a claim in their name. Staff review every claim, and there can be only one open
+claim per item.
